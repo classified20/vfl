@@ -2,6 +2,17 @@ import { getConfig, requireAdmin, sb, respond, readJson } from '../../lib/supaba
 
 const tables = { team: 'teams', player: 'players', fixture: 'fixtures', news: 'news' };
 const cleanId = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
+async function saveMedia(image, folder, id) {
+  if (!image?.data) return null;
+  const mime = image.type;
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime)) throw Object.assign(new Error('Use a PNG, JPG or WebP image.'), { status: 400 });
+  const bytes = Uint8Array.from(Buffer.from(image.data, 'base64'));
+  if (bytes.byteLength > 5 * 1024 * 1024) throw Object.assign(new Error('Image must be 5 MB or smaller.'), { status: 413 });
+  const ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
+  const path = `${folder}/${id}.${ext}`;
+  await sb(`/storage/v1/object/league-media/${path}`, { method: 'POST', body: bytes, headers: { 'Content-Type': mime, 'x-upsert': 'true' } });
+  return path;
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return respond(res, 405, { error: 'Method not allowed.' });
@@ -34,7 +45,16 @@ export default async function handler(req, res) {
     if (action === 'upsertPlayer') {
       const player = body.player || {}, id = cleanId(player.id || player.name);
       if (!id || !player.name || !player.team_id || !player.position) return respond(res, 400, { error: 'Player name, team and position are required.' });
-      const saved = await sb('/rest/v1/players?on_conflict=id', { method: 'POST', body: [{ id, name: player.name.trim(), team_id: player.team_id, position: player.position, price: Number(player.price) || 0 }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      const existing = await sb(`/rest/v1/players?id=eq.${encodeURIComponent(id)}&select=photo_path&limit=1`);
+      const photo_path = await saveMedia(body.image, 'players', id) || existing?.[0]?.photo_path || null;
+      const saved = await sb('/rest/v1/players?on_conflict=id', { method: 'POST', body: [{ id, name: player.name.trim(), team_id: player.team_id, position: player.position, price: Number(player.price) || 0, bio: String(player.bio || '').trim(), photo_path }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      return respond(res, 200, { ok: true, record: saved?.[0] });
+    }
+    if (action === 'upsertJersey') {
+      const team_id = String(body.team_id || '').trim();
+      if (!team_id || !body.image?.data) return respond(res, 400, { error: 'Choose a team and upload its jersey picture.' });
+      const jersey_path = await saveMedia(body.image, 'jerseys', cleanId(team_id));
+      const saved = await sb(`/rest/v1/teams?id=eq.${encodeURIComponent(team_id)}`, { method: 'PATCH', body: { jersey_path }, headers: { Prefer: 'return=representation' } });
       return respond(res, 200, { ok: true, record: saved?.[0] });
     }
     if (action === 'upsertFixture') {
