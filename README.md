@@ -18,7 +18,7 @@ You can also deploy from the Vercel CLI by running `vercel` from this folder. Th
 
 ## Connect the admin dashboard
 
-Managers can create accounts and sign in from the **Log in** button. A successful sign-in checks the server-side administrator allowlist; approved admins are routed to the private admin desk. The admin dashboard has no public navigation link and its API checks the allowlist on every write. Administrators can also use the hidden `#admin` route for direct admin sign-in. Keep the Vercel URL on HTTPS.
+Managers can create accounts and sign in from the **Log in** button. A successful sign-in checks the server-side administrator allowlist; approved admins are routed to the private admin desk. The admin dashboard has no public navigation link and its API checks the allowlist on every write. Admins and regular members use the same sign-in page; an allowlisted admin is sent to the admin desk automatically. Keep the Vercel URL on HTTPS.
 
 1. Create a Supabase project. In Project Settings → API, copy the **Project URL**, **anon/public key**, and **service_role/secret key**.
 2. In Supabase SQL Editor, run [`database/schema.sql`](database/schema.sql). This creates the admin allowlist, teams, players, fixtures and news tables, plus public image buckets for team badges, player photos and team jerseys. It also adds the player bio/photo and team jersey fields. If the project already has the older schema, run the updated file again; the added columns use `IF NOT EXISTS` and keep existing records.
@@ -47,7 +47,7 @@ If the environment variables or schema are missing, the dashboard will show a se
 
 - Page navigation uses hash links and works on desktop and mobile.
 - Match filters show fictional live and upcoming fixture states.
-- The fantasy pitch has selectable 3-4-3, 4-3-3, 4-4-2, 3-5-2 and 4-5-1 formations. Tap an empty position to open a position-filtered player picker; selecting a player fills the slot and adds them to your squad. Captain selection, positional limits, a maximum of three players from one team, a 15-player squad size, bench management and browser persistence are included.
+- The fantasy pitch has selectable 3-4-3, 4-3-3, 4-4-2, 3-5-2 and 4-5-1 formations. Tap an empty position to open a position-filtered player picker; selecting a player fills the slot and adds them to your squad. Captain selection, positional limits, a maximum of three players from one team, a 16-player squad with five bench slots, bench management and browser persistence are included.
 - Member sign-up and login use Supabase Auth. Approved admin accounts are routed to the protected admin desk. The favourite-team selection, manager name, alert preference, theme and fantasy squad persist in browser local storage; member squad syncing across devices is not connected yet.
 - Without Supabase configured, fixture, score, player, manager, price and leaderboard content is fictional. It is visibly marked in the app. The leaderboard and player scoring remain demo-only until scoring rules and real match statistics are connected.
 
