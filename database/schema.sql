@@ -73,15 +73,56 @@ create table if not exists public.news (
   author_id uuid references auth.users(id) on delete set null
 );
 
+-- Friend leagues and manager squads. These additions do not alter existing league data.
+create table if not exists public.fantasy_manager_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null check (char_length(display_name) between 1 and 40),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.fantasy_leagues (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 50),
+  invite_code text not null unique check (char_length(invite_code) between 6 and 10),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.fantasy_league_members (
+  league_id uuid not null references public.fantasy_leagues(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (league_id, user_id)
+);
+
+create table if not exists public.fantasy_squads (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  gameweek smallint not null check (gameweek > 0),
+  player_ids text[] not null,
+  bench_ids text[] not null,
+  lineup jsonb not null,
+  captain_id text not null,
+  vice_captain_id text not null,
+  formation text not null,
+  chip text check (chip in ('wildcard','free-hit','bench-boost','triple-captain')),
+  transfer_penalty smallint not null default 0 check (transfer_penalty >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, gameweek)
+);
+
 alter table public.admin_users enable row level security;
 alter table public.teams enable row level security;
 alter table public.players enable row level security;
 alter table public.fixtures enable row level security;
 alter table public.player_match_stats enable row level security;
 alter table public.news enable row level security;
+alter table public.fantasy_manager_profiles enable row level security;
+alter table public.fantasy_leagues enable row level security;
+alter table public.fantasy_league_members enable row level security;
+alter table public.fantasy_squads enable row level security;
 
 grant usage on schema public to service_role;
-grant all privileges on table public.admin_users, public.teams, public.players, public.fixtures, public.news, public.player_match_stats to service_role;
+grant all privileges on table public.admin_users, public.teams, public.players, public.fixtures, public.news, public.player_match_stats, public.fantasy_manager_profiles, public.fantasy_leagues, public.fantasy_league_members, public.fantasy_squads to service_role;
 
 -- The Vercel API reads and writes via its server-only service role key.
 -- Do not expose SUPABASE_SERVICE_ROLE_KEY in browser code.
