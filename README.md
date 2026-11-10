@@ -47,9 +47,9 @@ If the environment variables or schema are missing, the dashboard will show a se
 
 - Page navigation uses hash links and works on desktop and mobile.
 - Match filters show fictional live and upcoming fixture states.
-- The fantasy pitch has selectable 3-4-3, 4-3-3, 4-4-2, 3-5-2 and 4-5-1 formations. Tap an empty position to open a position-filtered player picker; selecting a player fills the slot and adds them to your squad. Captain selection, positional limits, a maximum of three players from one team, a 16-player squad with five bench slots, bench management and browser persistence are included.
+- The fantasy pitch has selectable 3-4-3, 4-3-3, 4-4-2, 3-5-2 and 4-5-1 formations. Tap an empty position to open a position-filtered player picker; selecting a player fills the slot and adds them to your squad. Captain selection, positional limits, a maximum of three players from one team, a 15-player squad (2 GK, 5 DEF, 5 MID, 3 FWD) with four substitutes, bench management and browser persistence are included.
 - Member sign-up and login use Supabase Auth. Approved admin accounts are routed to the protected admin desk. The favourite-team selection, manager name, alert preference, theme and fantasy squad persist in browser local storage; member squad syncing across devices is not connected yet.
-- Without Supabase configured, fixture, score, player, manager, price and leaderboard content is fictional. It is visibly marked in the app. The leaderboard and player scoring remain demo-only until scoring rules and real match statistics are connected.
+- Without Supabase configured, fixture, score, player, manager, price and leaderboard content is fictional. It is visibly marked in the app. Match scores and the leaderboard use demo content until official fixtures and manager data are entered. Admins can enter per-player match stats; the app calculates points and top-three BPS bonuses. Manager accounts still store fantasy squads and preferences in that browser only.
 
 ## Research and handoff before a public season launch
 
@@ -61,7 +61,7 @@ Replace the clearly fictional entries in `app.js` with league-approved:
 2. Fixture schedule, venues, kickoff time zone and authoritative score feed/contact.
 3. Player roster, playing positions, fantasy prices and approved scoring rules.
 4. League news content, photo permissions, attribution and update workflow.
-5. Official player scoring, a shared leaderboard and cross-device fantasy squad saving. Member accounts authenticate through Supabase; squad and preference syncing remain browser-local for now.
+5. A shared manager leaderboard and cross-device fantasy squad saving. Member accounts authenticate through Supabase; squad and preference syncing remain browser-local for now.
 
 The repository [`bapairaew/open-fpl`](https://github.com/bapairaew/open-fpl) demonstrates a fantasy statistics product, but GitHub reports no license for the repository and its root has no `LICENSE` file. Public visibility is not permission to copy/reuse its source. This app therefore uses only broad product ideas such as squad selection, positions, fixtures and points, with independently written code. Any future reuse of code should wait for an explicit license or permission. This is an engineering handoff, not legal advice.
 
@@ -70,4 +70,12 @@ The repository [`bapairaew/open-fpl`](https://github.com/bapairaew/open-fpl) dem
 - Viva College School public material: [school requirements PDF](https://vivacollegeschool.com/wp-content/uploads/2023/01/List-of-students-requirements-Jan-2023.pdf) and [school rules PDF](https://vivacollegeschool.com/wp-content/uploads/2021/08/viva-School-rules-A5-2021.pdf).
 - Fantasy reference project: [Open FPL on GitHub](https://github.com/bapairaew/open-fpl) and [GitHub's licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
 - Official league account link for the data owner: [@leagueviva on Instagram](https://www.instagram.com/leagueviva/).
+
+
+## Matchday scoring setup
+
+Run the complete database/schema.sql contents in the Supabase SQL Editor to add the player_match_stats table and fixture Gameweek field. Paste the SQL itself into the editor; do not enter the filename as a SQL statement. The migration preserves existing tables and records. Then create or edit fixtures in the admin desk, assign each a Gameweek, and use **Matchday scoring** to enter one player's stats per fixture. Saving recalculates that fixture's points and BPS bonus ranks.
+
+The fantasy team is 15 players (2 GK, 5 DEF, 5 MID, 3 FWD), with 11 starters and four bench places. Use a valid formation, captain and vice-captain before saving. Transfers use one free transfer per Gameweek (banked to five), then a four-point deduction for each extra transfer. Wildcard is available once per half-season; Free Hit restores the prior squad next Gameweek; Bench Boost and Triple Captain are single-use. Admin-set prices control prices; popularity-based automatic price movement is not connected yet.
+
 
