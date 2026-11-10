@@ -17,4 +17,5 @@
 :root[data-theme="dark"] .team-option.selected,:root[data-theme="dark"] .pos-tab.active,:root[data-theme="dark"] .squad-count{background:#49303d;color:#f4d9e2}
 :root[data-theme="dark"] .theme-toggle{background:var(--white);color:var(--ink)}
 @media(max-width:760px){.top-actions{gap:5px}.theme-toggle,.account-button{font-size:9px;padding:6px 7px}.theme-toggle span{display:none}.account-card{padding:17px}}
+.bench-empty{display:inline-flex;align-items:center;gap:5px;border:1px dashed #b8c7b8;background:#ffffff12;color:#f5f3eb;border-radius:4px;padding:6px 8px;font-size:13px;cursor:pointer}.bench-empty small{font-size:8px;color:#e6e4d8}.bench-empty:hover{background:#ffffff28}.bench-item{min-height:30px}:root[data-theme="dark"] .bench-empty{border-color:#9dad9e;background:#263229;color:#fff}
 
