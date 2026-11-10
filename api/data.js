@@ -11,8 +11,10 @@ export default async function handler(req, res) {
       sb('/rest/v1/news?select=*&order=published_at.desc'),
     ]);
     const config = getConfig();
-    const withLogos = teams.map(team => ({ ...team, logo_url: team.logo_path ? `${config.url}/storage/v1/object/public/team-logos/${team.logo_path.split('/').map(encodeURIComponent).join('/')}` : null }));
-    return respond(res, 200, { configured: true, teams: withLogos, players, fixtures, news });
+    const mediaUrl = path => path ? `${config.url}/storage/v1/object/public/league-media/${path.split('/').map(encodeURIComponent).join('/')}` : null;
+    const withMediaTeams = teams.map(team => ({ ...team, logo_url: team.logo_path ? `${config.url}/storage/v1/object/public/team-logos/${team.logo_path.split('/').map(encodeURIComponent).join('/')}` : null, jersey_url: mediaUrl(team.jersey_path) }));
+    const withMediaPlayers = players.map(player => ({ ...player, photo_url: mediaUrl(player.photo_path) }));
+    return respond(res, 200, { configured: true, teams: withMediaTeams, players: withMediaPlayers, fixtures, news });
   } catch (error) {
     return respond(res, 503, { configured: true, error: error.message });
   }
