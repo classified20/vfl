@@ -78,4 +78,10 @@ Run the complete database/schema.sql contents in the Supabase SQL Editor to add 
 
 The fantasy team is 15 players (2 GK, 5 DEF, 5 MID, 3 FWD), with 11 starters and four bench places. Use a valid formation, captain and vice-captain before saving. Transfers use one free transfer per Gameweek (banked to five), then a four-point deduction for each extra transfer. Wildcard is available once per half-season; Free Hit restores the prior squad next Gameweek; Bench Boost and Triple Captain are single-use. Admin-set prices control prices; popularity-based automatic price movement is not connected yet.
 
+## Private friend leagues
+
+Run the latest complete `database/schema.sql` contents in the Supabase SQL Editor to add manager profiles, private leagues, memberships and submitted Gameweek squads. This is additive and preserves the existing teams, players, fixtures, news and match stats. Deploy the matching app/API changes from `main` to Vercel.
+
+Managers sign in, open **Leagues**, create a league, and share its invite code. Friends sign in and join with that code. Each manager must build and save a valid 15-player squad while signed in to submit it to the shared standings. The server checks the roster, position quotas, £100m budget, three-per-team limit, lineup, captain and vice-captain; standings use saved admin-entered match stats, match BPS, captaincy, chips and automatic substitutions. Managers who have not submitted a squad appear with zero points until they submit one. Squads are saved per Gameweek; users still manage their selections in the browser and must press **Save my squad** to publish the Gameweek selection.
+
 
