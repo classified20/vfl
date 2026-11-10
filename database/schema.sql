@@ -110,6 +110,15 @@ create table if not exists public.fantasy_squads (
   primary key (user_id, gameweek)
 );
 
+create table if not exists public.team_of_week (
+  gameweek smallint primary key check (gameweek > 0),
+  formation text not null,
+  player_ids text[] not null,
+  total_points integer not null default 0,
+  published_by uuid references auth.users(id) on delete set null,
+  published_at timestamptz not null default now()
+);
+
 alter table public.admin_users enable row level security;
 alter table public.teams enable row level security;
 alter table public.players enable row level security;
@@ -120,9 +129,10 @@ alter table public.fantasy_manager_profiles enable row level security;
 alter table public.fantasy_leagues enable row level security;
 alter table public.fantasy_league_members enable row level security;
 alter table public.fantasy_squads enable row level security;
+alter table public.team_of_week enable row level security;
 
 grant usage on schema public to service_role;
-grant all privileges on table public.admin_users, public.teams, public.players, public.fixtures, public.news, public.player_match_stats, public.fantasy_manager_profiles, public.fantasy_leagues, public.fantasy_league_members, public.fantasy_squads to service_role;
+grant all privileges on table public.admin_users, public.teams, public.players, public.fixtures, public.news, public.player_match_stats, public.fantasy_manager_profiles, public.fantasy_leagues, public.fantasy_league_members, public.fantasy_squads, public.team_of_week to service_role;
 
 -- The Vercel API reads and writes via its server-only service role key.
 -- Do not expose SUPABASE_SERVICE_ROLE_KEY in browser code.
