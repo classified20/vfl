@@ -1,0 +1,62 @@
+import { getConfig, requireAdmin, sb, respond, readJson } from '../../lib/supabase.js';
+
+const tables = { team: 'teams', player: 'players', fixture: 'fixtures', news: 'news' };
+const cleanId = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return respond(res, 405, { error: 'Method not allowed.' });
+  if (!getConfig()) return respond(res, 503, { error: 'Admin service is not configured.' });
+  try {
+    const user = await requireAdmin(req);
+    const body = await readJson(req);
+    const { action } = body;
+    if (action === 'upsertTeam') {
+      const team = body.team || {};
+      const id = cleanId(team.id || team.name);
+      if (!id || !team.name || !team.short_name) return respond(res, 400, { error: 'Team name and short name are required.' });
+      let logo_path = team.logo_path || null;
+      if (!body.image?.data && !logo_path) {
+        const existing = await sb(`/rest/v1/teams?id=eq.${encodeURIComponent(id)}&select=logo_path&limit=1`);
+        logo_path = existing?.[0]?.logo_path || null;
+      }
+      if (body.image?.data) {
+        const mime = body.image.type;
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime)) return respond(res, 400, { error: 'Use a PNG, JPG or WebP image.' });
+        const bytes = Uint8Array.from(Buffer.from(body.image.data, 'base64'));
+        if (bytes.byteLength > 5 * 1024 * 1024) return respond(res, 413, { error: 'Badge image must be 5 MB or smaller.' });
+        const ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
+        logo_path = `teams/${id}.${ext}`;
+        await sb(`/storage/v1/object/team-logos/${logo_path}`, { method: 'POST', body: bytes, headers: { 'Content-Type': mime, 'x-upsert': 'true' } });
+      }
+      const saved = await sb('/rest/v1/teams?on_conflict=id', { method: 'POST', body: [{ id, name: team.name.trim(), short_name: team.short_name.trim().toUpperCase(), primary_color: team.primary_color || '#581b34', secondary_color: team.secondary_color || '#efd493', logo_path }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      return respond(res, 200, { ok: true, record: saved?.[0] });
+    }
+    if (action === 'upsertPlayer') {
+      const player = body.player || {}, id = cleanId(player.id || player.name);
+      if (!id || !player.name || !player.team_id || !player.position) return respond(res, 400, { error: 'Player name, team and position are required.' });
+      const saved = await sb('/rest/v1/players?on_conflict=id', { method: 'POST', body: [{ id, name: player.name.trim(), team_id: player.team_id, position: player.position, price: Number(player.price) || 0 }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      return respond(res, 200, { ok: true, record: saved?.[0] });
+    }
+    if (action === 'upsertFixture') {
+      const fixture = body.fixture || {}, id = cleanId(fixture.id || `${fixture.home_team_id}-${fixture.away_team_id}-${fixture.kickoff_at}`);
+      if (!id || !fixture.home_team_id || !fixture.away_team_id || !fixture.kickoff_at) return respond(res, 400, { error: 'Choose both teams and a kickoff time.' });
+      const saved = await sb('/rest/v1/fixtures?on_conflict=id', { method: 'POST', body: [{ id, home_team_id: fixture.home_team_id, away_team_id: fixture.away_team_id, kickoff_at: fixture.kickoff_at, status: fixture.status || 'upcoming', home_score: fixture.home_score === '' ? null : Number(fixture.home_score), away_score: fixture.away_score === '' ? null : Number(fixture.away_score) }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      return respond(res, 200, { ok: true, record: saved?.[0] });
+    }
+    if (action === 'upsertNews') {
+      const item = body.news || {}, id = cleanId(item.id || item.title);
+      if (!id || !item.title || !item.body) return respond(res, 400, { error: 'A headline and story are required.' });
+      const saved = await sb('/rest/v1/news?on_conflict=id', { method: 'POST', body: [{ id, title: item.title.trim(), body: item.body.trim(), published_at: new Date().toISOString(), author_id: user.id }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      return respond(res, 200, { ok: true, record: saved?.[0] });
+    }
+    if (action === 'delete') {
+      if (!tables[body.resource] || !body.id) return respond(res, 400, { error: 'Choose a valid record to remove.' });
+      await sb(`/rest/v1/${tables[body.resource]}?id=eq.${encodeURIComponent(body.id)}`, { method: 'DELETE' });
+      return respond(res, 200, { ok: true });
+    }
+    return respond(res, 400, { error: 'Unknown admin action.' });
+  } catch (error) {
+    return respond(res, error.status || 500, { error: error.message || 'The change could not be saved.' });
+  }
+}
+

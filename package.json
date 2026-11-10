@@ -1,0 +1,7 @@
+{
+  "name": "viva-fantasy-league",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" }
+}
+
