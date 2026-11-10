@@ -14,6 +14,9 @@ create table if not exists public.teams (
   created_at timestamptz not null default now()
 );
 
+-- Additive profile fields for existing league records; this leaves current data intact.
+alter table public.teams add column if not exists jersey_path text;
+
 create table if not exists public.players (
   id text primary key,
   name text not null,
@@ -22,6 +25,9 @@ create table if not exists public.players (
   price numeric(5,1) not null default 5,
   created_at timestamptz not null default now()
 );
+
+alter table public.players add column if not exists bio text not null default '';
+alter table public.players add column if not exists photo_path text;
 
 create table if not exists public.fixtures (
   id text primary key,
@@ -57,5 +63,9 @@ grant all privileges on table public.admin_users, public.teams, public.players, 
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('team-logos', 'team-logos', true, 5242880, array['image/png','image/jpeg','image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = array['image/png','image/jpeg','image/webp'];
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('league-media', 'league-media', true, 5242880, array['image/png','image/jpeg','image/webp'])
 on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = array['image/png','image/jpeg','image/webp'];
 
