@@ -85,3 +85,7 @@ Run the latest complete `database/schema.sql` contents in the Supabase SQL Edito
 Managers sign in, open **Leagues**, create a league, and share its invite code. Friends sign in and join with that code. Each manager must build and save a valid 15-player squad while signed in to submit it to the shared standings. The server checks the roster, position quotas, £100m budget, three-per-team limit, lineup, captain and vice-captain; standings use saved admin-entered match stats, match BPS, captaincy, chips and automatic substitutions. Managers who have not submitted a squad appear with zero points until they submit one. Squads are saved per Gameweek; users still manage their selections in the browser and must press **Save my squad** to publish the Gameweek selection.
 
 
+## Manager evaluation and Team of the Week
+
+The admin **Manager performance & Team of the Week** panel ranks managers using submitted squads and server-calculated points, and evaluates any Gameweek with saved player stats. It proposes the highest-scoring eligible XI across the supported formations, respecting the three-per-team cap. An admin reviews and publishes the XI. The published Team of the Week and the overall manager leaderboard are visible from **Leagues**. The latest `database/schema.sql` adds the published Team of the Week table; run its full contents in Supabase SQL Editor after deploying this update.
+
