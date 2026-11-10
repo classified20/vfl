@@ -38,7 +38,31 @@ create table if not exists public.fixtures (
   home_score integer,
   away_score integer,
   created_at timestamptz not null default now(),
+  gameweek smallint not null default 1 check (gameweek > 0),
   check (home_team_id <> away_team_id)
+);
+
+alter table public.fixtures add column if not exists gameweek smallint not null default 1;
+
+create table if not exists public.player_match_stats (
+  fixture_id text not null references public.fixtures(id) on update cascade on delete cascade,
+  player_id text not null references public.players(id) on update cascade on delete cascade,
+  minutes_played smallint not null default 0 check (minutes_played between 0 and 150),
+  goals smallint not null default 0 check (goals >= 0),
+  assists smallint not null default 0 check (assists >= 0),
+  clean_sheet boolean not null default false,
+  saves smallint not null default 0 check (saves >= 0),
+  penalty_saves smallint not null default 0 check (penalty_saves >= 0),
+  goals_conceded smallint not null default 0 check (goals_conceded >= 0),
+  defensive_contributions smallint not null default 0 check (defensive_contributions >= 0),
+  yellow_cards smallint not null default 0 check (yellow_cards >= 0),
+  red_cards smallint not null default 0 check (red_cards >= 0),
+  penalties_missed smallint not null default 0 check (penalties_missed >= 0),
+  own_goals smallint not null default 0 check (own_goals >= 0),
+  bps integer not null default 0,
+  points integer not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (fixture_id, player_id)
 );
 
 create table if not exists public.news (
@@ -53,10 +77,11 @@ alter table public.admin_users enable row level security;
 alter table public.teams enable row level security;
 alter table public.players enable row level security;
 alter table public.fixtures enable row level security;
+alter table public.player_match_stats enable row level security;
 alter table public.news enable row level security;
 
 grant usage on schema public to service_role;
-grant all privileges on table public.admin_users, public.teams, public.players, public.fixtures, public.news to service_role;
+grant all privileges on table public.admin_users, public.teams, public.players, public.fixtures, public.news, public.player_match_stats to service_role;
 
 -- The Vercel API reads and writes via its server-only service role key.
 -- Do not expose SUPABASE_SERVICE_ROLE_KEY in browser code.
