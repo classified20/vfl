@@ -23,3 +23,5 @@
 
 .captain-tools{position:absolute;top:-7px;right:0;display:flex;gap:2px;z-index:2}.captain-tools .cap-button{position:static;width:16px;height:16px;flex:0 0 16px}.captain-tools .vice-button{background:#527879}.captain-tools .vice-button.vice-captain{background:#8bc0b3;color:#183b38}
 
+.sell-player{background:#f7e8e8!important;color:#8d3030!important;border-color:#e7cccc!important}.sell-player:hover{background:#e9caca!important}
+
