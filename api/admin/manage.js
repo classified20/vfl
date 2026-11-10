@@ -1,4 +1,5 @@
 import { getConfig, requireAdmin, sb, respond, readJson } from '../../lib/supabase.js';
+import { scoreFixture } from '../../lib/scoring.js';
 
 const tables = { team: 'teams', player: 'players', fixture: 'fixtures', news: 'news' };
 const cleanId = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
@@ -60,7 +61,25 @@ export default async function handler(req, res) {
     if (action === 'upsertFixture') {
       const fixture = body.fixture || {}, id = cleanId(fixture.id || `${fixture.home_team_id}-${fixture.away_team_id}-${fixture.kickoff_at}`);
       if (!id || !fixture.home_team_id || !fixture.away_team_id || !fixture.kickoff_at) return respond(res, 400, { error: 'Choose both teams and a kickoff time.' });
-      const saved = await sb('/rest/v1/fixtures?on_conflict=id', { method: 'POST', body: [{ id, home_team_id: fixture.home_team_id, away_team_id: fixture.away_team_id, kickoff_at: fixture.kickoff_at, status: fixture.status || 'upcoming', home_score: fixture.home_score === '' ? null : Number(fixture.home_score), away_score: fixture.away_score === '' ? null : Number(fixture.away_score) }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      const saved = await sb('/rest/v1/fixtures?on_conflict=id', { method: 'POST', body: [{ id, home_team_id: fixture.home_team_id, away_team_id: fixture.away_team_id, kickoff_at: fixture.kickoff_at, gameweek: Math.max(1, Number(fixture.gameweek) || 1), status: fixture.status || 'upcoming', home_score: fixture.home_score === '' ? null : Number(fixture.home_score), away_score: fixture.away_score === '' ? null : Number(fixture.away_score) }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      return respond(res, 200, { ok: true, record: saved?.[0] });
+    }
+    if (action === 'upsertPlayerMatchStats') {
+      const stats = body.stats || {};
+      if (!stats.fixture_id || !stats.player_id) return respond(res, 400, { error: 'Choose a fixture and player.' });
+      const numberFields = ['minutes_played','goals','assists','saves','penalty_saves','goals_conceded','defensive_contributions','yellow_cards','red_cards','penalties_missed','own_goals','bps'];
+      const row = { fixture_id: String(stats.fixture_id), player_id: String(stats.player_id), clean_sheet: !!stats.clean_sheet, points: 0, updated_at: new Date().toISOString() };
+      for (const field of numberFields) {
+        const value = Number(stats[field] || 0);
+        if (!Number.isInteger(value) || value < 0) return respond(res, 400, { error: `${field.replaceAll('_',' ')} must be a non-negative whole number.` });
+        row[field] = value;
+      }
+      if (row.minutes_played > 150) return respond(res, 400, { error: 'Minutes played cannot exceed 150.' });
+      await sb('/rest/v1/player_match_stats?on_conflict=fixture_id,player_id', { method: 'POST', body: [row], headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+      const allStats = await sb(`/rest/v1/player_match_stats?fixture_id=eq.${encodeURIComponent(row.fixture_id)}&select=*,players(position)`);
+      const scored = scoreFixture(allStats);
+      await sb('/rest/v1/player_match_stats?on_conflict=fixture_id,player_id', { method: 'POST', body: scored.map(item => ({ fixture_id: item.fixture_id, player_id: item.player_id, points: item.points })), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+      const saved = await sb(`/rest/v1/player_match_stats?fixture_id=eq.${encodeURIComponent(row.fixture_id)}&player_id=eq.${encodeURIComponent(row.player_id)}&select=*&limit=1`);
       return respond(res, 200, { ok: true, record: saved?.[0] });
     }
     if (action === 'upsertNews') {
