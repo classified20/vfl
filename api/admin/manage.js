@@ -22,6 +22,26 @@ export default async function handler(req, res) {
     const user = await requireAdmin(req);
     const body = await readJson(req);
     const { action } = body;
+    if (action === 'publishTeamOfWeek') {
+      const gameweek = Number(body.gameweek), ids = body.player_ids, formations = { '3-4-3': { GK: 1, DEF: 3, MID: 4, FWD: 3 }, '4-3-3': { GK: 1, DEF: 4, MID: 3, FWD: 3 }, '4-4-2': { GK: 1, DEF: 4, MID: 4, FWD: 2 }, '3-5-2': { GK: 1, DEF: 3, MID: 5, FWD: 2 }, '4-5-1': { GK: 1, DEF: 4, MID: 5, FWD: 1 } };
+      const formation = formations[body.formation];
+      if (!Number.isInteger(gameweek) || gameweek < 1 || !formation || !Array.isArray(ids) || ids.length !== 11 || ids.some(id => !/^[a-z0-9][a-z0-9-]{0,63}$/i.test(id)) || new Set(ids).size !== 11) return respond(res, 400, { error: 'Choose a Gameweek and a complete suggested Team of the Week.' });
+      const selected = await sb(`/rest/v1/players?id=in.(${ids.join(',')})&select=id,name,position,team_id`);
+      if (selected.length !== 11) return respond(res, 400, { error: 'Some Team of the Week players are no longer in the official roster.' });
+      const positions = { GK: 0, DEF: 0, MID: 0, FWD: 0 }, clubs = new Map();
+      selected.forEach(player => { positions[player.position]++; clubs.set(player.team_id, (clubs.get(player.team_id) || 0) + 1); });
+      if (Object.keys(formation).some(position => positions[position] !== formation[position]) || [...clubs.values()].some(count => count > 3)) return respond(res, 400, { error: 'The Team of the Week must use the selected formation and no more than 3 players from one team.' });
+      const fixtures = await sb(`/rest/v1/fixtures?gameweek=eq.${gameweek}&select=id`);
+      if (!fixtures.length) return respond(res, 400, { error: 'There are no fixtures for this Gameweek yet.' });
+      const fixtureIds = fixtures.map(fixture => fixture.id).filter(id => /^[a-z0-9][a-z0-9-]{0,63}$/i.test(id));
+      const stats = await sb(`/rest/v1/player_match_stats?fixture_id=in.(${fixtureIds.join(',')})&player_id=in.(${ids.join(',')})&select=player_id,minutes_played,points`);
+      const pointsByPlayer = new Map(), minutesByPlayer = new Map();
+      stats.forEach(row => { pointsByPlayer.set(row.player_id, (pointsByPlayer.get(row.player_id) || 0) + (Number(row.points) || 0)); minutesByPlayer.set(row.player_id, (minutesByPlayer.get(row.player_id) || 0) + (Number(row.minutes_played) || 0)); });
+      if (ids.some(id => !(minutesByPlayer.get(id) > 0))) return respond(res, 400, { error: 'Every Team of the Week player must have match stats showing they played.' });
+      const totalPoints = ids.reduce((sum, id) => sum + (pointsByPlayer.get(id) || 0), 0);
+      const saved = await sb('/rest/v1/team_of_week?on_conflict=gameweek', { method: 'POST', body: [{ gameweek, formation: body.formation, player_ids: ids, total_points: totalPoints, published_by: user.id, published_at: new Date().toISOString() }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      return respond(res, 200, { ok: true, record: saved?.[0] });
+    }
     if (action === 'upsertTeam') {
       const team = body.team || {};
       const id = cleanId(team.id || team.name);
