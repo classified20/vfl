@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { requireUser, sb, respond, readJson } from '../lib/supabase.js';
+import { requireUser, sb, respond, readJson, requireSameOrigin } from '../lib/supabase.js';
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function makeCode() {
@@ -80,9 +80,10 @@ function standingsFor(members, squads, stats, fixtures, playerRows) {
 }
 
 export default async function handler(req, res) {
+  if (req.method === 'POST') { try { requireSameOrigin(req); } catch (error) { return respond(res, 403, { error: error.message }); } }
   if (!['GET', 'POST'].includes(req.method)) return respond(res, 405, { error: 'Method not allowed.' });
   try {
-    const user = await requireUser(req);
+    const user = await requireUser(req, res);
     if (req.method === 'POST') {
       const body = await readJson(req);
       const name = displayName(body.manager_name, user);
@@ -135,4 +136,3 @@ export default async function handler(req, res) {
     return respond(res, 200, { leagues: result, current_user_id: user.id, current_gameweek: currentGameweek });
   } catch (error) { return respond(res, error.status || 500, { error: error.message || 'Unable to load friend leagues.' }); }
 }
-

@@ -1,4 +1,4 @@
-import { getConfig, requireAdmin, sb, respond, readJson } from '../../lib/supabase.js';
+import { getConfig, requireAdmin, sb, respond, readJson, requireSameOrigin } from '../../lib/supabase.js';
 import { scoreFixture } from '../../lib/scoring.js';
 
 const tables = { team: 'teams', player: 'players', fixture: 'fixtures', news: 'news' };
@@ -17,10 +17,11 @@ async function saveMedia(image, folder, id) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return respond(res, 405, { error: 'Method not allowed.' });
+  try { requireSameOrigin(req); } catch (error) { return respond(res, 403, { error: error.message }); }
   if (!getConfig()) return respond(res, 503, { error: 'Admin service is not configured.' });
   try {
-    const user = await requireAdmin(req);
-    const body = await readJson(req);
+    const user = await requireAdmin(req, res);
+    const body = await readJson(req, 4.2 * 1024 * 1024);
     const { action } = body;
     if (action === 'publishTeamOfWeek') {
       const gameweek = Number(body.gameweek), ids = body.player_ids, formations = { '3-4-3': { GK: 1, DEF: 3, MID: 4, FWD: 3 }, '4-3-3': { GK: 1, DEF: 4, MID: 3, FWD: 3 }, '4-4-2': { GK: 1, DEF: 4, MID: 4, FWD: 2 }, '3-5-2': { GK: 1, DEF: 3, MID: 5, FWD: 2 }, '4-5-1': { GK: 1, DEF: 4, MID: 5, FWD: 1 } };
@@ -118,4 +119,3 @@ export default async function handler(req, res) {
     return respond(res, error.status || 500, { error: error.message || 'The change could not be saved.' });
   }
 }
-

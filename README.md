@@ -39,7 +39,7 @@ Managers can create accounts and sign in from the **Log in** button. A successfu
 
 6. Redeploy. Open the deployed site, choose **Log in**, and sign in with the Supabase admin user's email and password. The app will route an allowlisted admin to the admin desk.
 
-Admin edits go through Vercel API endpoints and save in Supabase. Team badges, player photos and team jersey pictures accept PNG, JPG or WebP images up to 3 MB. Add teams first, then add players and fixtures that reference those teams. Player bios and photos appear in the fantasy player picker; uploaded team jerseys appear on their players in the Fantasy XI. Deleting a team already used by players or fixtures is prevented by database constraints. Signing in again is required after a page reload. To add or remove administrators, create/delete Auth users and update `public.admin_users` accordingly.
+Admin edits go through Vercel API endpoints and save in Supabase. Team badges, player photos and team jersey pictures accept PNG, JPG or WebP images up to 3 MB. Add teams first, then add players and fixtures that reference those teams. Player bios and photos appear in the fantasy player picker; uploaded team jerseys appear on their players in the Fantasy XI. Deleting a team already used by players or fixtures is prevented by database constraints. Sign-in sessions are held in a secure browser cookie and survive a page reload. To add or remove administrators, create/delete Auth users and update `public.admin_users` accordingly.
 
 If the environment variables or schema are missing, the dashboard will show a setup message and demo data remains in use. Never expose the service role key or authorize an admin account you do not control.
 
@@ -89,3 +89,14 @@ Managers sign in, open **Leagues**, create a league, and share its invite code. 
 
 The admin **Manager performance & Team of the Week** panel ranks managers using submitted squads and server-calculated points, and evaluates any Gameweek with saved player stats. It proposes the highest-scoring eligible XI across the supported formations, respecting the three-per-team cap. An admin reviews and publishes the XI. The published Team of the Week and the overall manager leaderboard are visible from **Leagues**. The latest `database/schema.sql` adds the published Team of the Week table; run its full contents in Supabase SQL Editor after deploying this update.
 
+## Account security and deployment checklist
+
+- Sign-in access and refresh tokens are stored in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. Browser scripts cannot read the cookie. Existing browser sessions are moved from the older local-storage session on first load; some users may need to sign in again when that older access token expires.
+- Admin writes and signed-in league changes require a same-origin request and the server verifies the Supabase user on each request. The service-role key remains in Vercel server environment variables only.
+- `vercel.json` configures a Content Security Policy, HTTPS Strict Transport Security, clickjacking and MIME protections, referrer policy, and a restrictive permissions policy. Review the policy if adding new third-party scripts, fonts, image hosts, or APIs.
+- New accounts require a password of at least 12 characters. Existing passwords continue to work; encourage users to choose unique passwords.
+- Keep email confirmation enabled in Supabase now that custom SMTP is configured, so new users prove they control the address. Confirm the confirmation email arrives before turning this on for a live season.
+- In Vercel, keep the Supabase URL and keys scoped to Production (and only the Preview environments you actively use). Restrict Vercel project/team access, turn on 2-step verification for your GitHub, Vercel, and Supabase owner accounts, and configure Vercel Firewall rate limits for `/api/auth/login`, `/api/auth/signup`, and `/api/admin/*` if your plan exposes rate limiting.
+- Supabase Auth has its own authentication rate limits. Review Authentication → Rate Limits and keep them enabled. Monitor Vercel function logs and Supabase Auth logs for repeated failed sign-ins. Never paste secret keys into issues, chat, or the repository.
+
+If a service-role key was ever committed or shared publicly, rotate it in Supabase and update the Vercel environment variable before the next deployment. Changing the key only in Vercel is not enough if the old key remains valid.

@@ -1,4 +1,4 @@
-import { requireUser, sb, respond, readJson } from '../../lib/supabase.js';
+import { requireUser, sb, respond, readJson, requireSameOrigin } from '../../lib/supabase.js';
 
 const limits = { GK: 2, DEF: 5, MID: 5, FWD: 3 };
 const formations = { '3-4-3': { GK: 1, DEF: 3, MID: 4, FWD: 3 }, '4-3-3': { GK: 1, DEF: 4, MID: 3, FWD: 3 }, '4-4-2': { GK: 1, DEF: 4, MID: 4, FWD: 2 }, '3-5-2': { GK: 1, DEF: 3, MID: 5, FWD: 2 }, '4-5-1': { GK: 1, DEF: 4, MID: 5, FWD: 1 } };
@@ -6,8 +6,9 @@ const playerId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,63}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return respond(res, 405, { error: 'Method not allowed.' });
+  try { requireSameOrigin(req); } catch (error) { return respond(res, 403, { error: error.message }); }
   try {
-    const user = await requireUser(req);
+    const user = await requireUser(req, res);
     const body = await readJson(req);
     const gameweek = Number(body.gameweek);
     const ids = body.player_ids;
@@ -65,4 +66,3 @@ export default async function handler(req, res) {
     return respond(res, 200, { ok: true, gameweek, fixture_count: fixtures.length, squad: saved?.[0] });
   } catch (error) { return respond(res, error.status || 500, { error: error.message || 'Unable to submit your fantasy squad.' }); }
 }
-
