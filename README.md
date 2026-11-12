@@ -95,7 +95,7 @@ The admin **Manager performance & Team of the Week** panel ranks managers using 
 - Admin writes and signed-in league changes require a same-origin request and the server verifies the Supabase user on each request. The service-role key remains in Vercel server environment variables only.
 - `vercel.json` configures a Content Security Policy, HTTPS Strict Transport Security, clickjacking and MIME protections, referrer policy, and a restrictive permissions policy. Review the policy if adding new third-party scripts, fonts, image hosts, or APIs.
 - New accounts require a password of at least 12 characters. Existing passwords continue to work; encourage users to choose unique passwords.
-- Keep email confirmation enabled in Supabase now that custom SMTP is configured, so new users prove they control the address. Confirm the confirmation email arrives before turning this on for a live season.
+- Email confirmation is controlled in Supabase. If you choose to require verified addresses, first confirm that Brevo delivers the confirmation emails reliably; the app also supports the current no-confirmation signup setting.
 - In Vercel, keep the Supabase URL and keys scoped to Production (and only the Preview environments you actively use). Restrict Vercel project/team access, turn on 2-step verification for your GitHub, Vercel, and Supabase owner accounts, and configure Vercel Firewall rate limits for `/api/auth/login`, `/api/auth/signup`, and `/api/admin/*` if your plan exposes rate limiting.
 - Supabase Auth has its own authentication rate limits. Review Authentication → Rate Limits and keep them enabled. Monitor Vercel function logs and Supabase Auth logs for repeated failed sign-ins. Never paste secret keys into issues, chat, or the repository.
 
