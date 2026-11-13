@@ -27,8 +27,9 @@ function renderTeams(teams, players) {
     return;
   }
   grid.innerHTML = teams.map(team => {
-    const roster = players.filter(player => player.team_id === team.id);
-    return `<article class="preview-team-card"><header class="preview-team-header">${teamBadge(team)}<div><h2>${escapeHtml(team.name)}</h2><small>${roster.length} ${roster.length === 1 ? 'player' : 'players'} available</small></div></header>${coachCard(team)}${team.jersey_url ? `<figure class="public-preview-kit"><img src="${escapeHtml(team.jersey_url)}" alt="${escapeHtml(team.name)} team jersey" loading="lazy"/><figcaption>Team jersey</figcaption></figure>` : ''}<div class="preview-player-list">${roster.map(player => `<div class="preview-player">${playerPhoto(player)}<span class="preview-player-name"><b>${escapeHtml(player.name)}</b><small>${escapeHtml(player.position)}${player.bio ? ` · ${escapeHtml(player.bio)}` : ''}</small></span><strong>£${Number(player.price || 0).toFixed(1)}m</strong></div>`).join('') || '<p class="preview-no-players">Player details will be added soon.</p>'}</div></article>`;
+    const positionOrder = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+    const roster = players.filter(player => player.team_id === team.id).sort((a, b) => positionOrder[a.position] - positionOrder[b.position] || a.name.localeCompare(b.name));
+    return `<article class="preview-team-card"><header class="preview-team-header">${teamBadge(team)}<div><h2>${escapeHtml(team.name)}</h2><small>${roster.length} ${roster.length === 1 ? 'player' : 'players'} available</small></div></header>${coachCard(team)}${team.jersey_url ? `<figure class="public-preview-kit"><img src="${escapeHtml(team.jersey_url)}" alt="${escapeHtml(team.name)} team jersey" loading="lazy"/><figcaption>Team jersey</figcaption></figure>` : ''}<div class="preview-player-list">${roster.map(player => `<div class="preview-player">${playerPhoto(player)}<span class="preview-player-name"><b>${escapeHtml(player.name)}</b><small>${escapeHtml(player.position)}${player.bio ? ` · ${escapeHtml(player.bio)}` : ''}</small></span><strong>UGX ${Number(player.price || 0).toFixed(1)}m</strong></div>`).join('') || '<p class="preview-no-players">Player details will be added soon.</p>'}</div></article>`;
   }).join('');
 }
 

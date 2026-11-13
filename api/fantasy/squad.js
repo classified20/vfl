@@ -42,7 +42,7 @@ export default async function handler(req, res) {
     }
     if (Object.keys(limits).some(position => counts[position] !== limits[position])) return respond(res, 400, { error: 'Your squad must have 2 goalkeepers, 5 defenders, 5 midfielders, and 3 forwards.' });
     if ([...clubs.values()].some(count => count > 3)) return respond(res, 400, { error: 'You may choose no more than three players from one team.' });
-    if (price > 100) return respond(res, 400, { error: 'Your squad exceeds the £100.0m budget.' });
+    if (price > 100) return respond(res, 400, { error: 'Your squad exceeds the UGX 100.0m budget.' });
     for (const [slot, id] of Object.entries(lineup)) {
       const position = slot.split('-')[0], player = players.find(row => row.id === id);
       if (player.position !== position) return respond(res, 400, { error: 'A starting player is in the wrong position.' });
