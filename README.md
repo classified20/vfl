@@ -100,3 +100,7 @@ The admin **Manager performance & Team of the Week** panel ranks managers using 
 - Supabase Auth has its own authentication rate limits. Review Authentication → Rate Limits and keep them enabled. Monitor Vercel function logs and Supabase Auth logs for repeated failed sign-ins. Never paste secret keys into issues, chat, or the repository.
 
 If a service-role key was ever committed or shared publicly, rotate it in Supabase and update the Vercel environment variable before the next deployment. Changing the key only in Vercel is not enough if the old key remains valid.
+
+## Public teams and players preview
+
+The home page links to `/preview.html`, a standalone read-only page with no navigation into the fantasy app, account pages, or admin dashboard. It loads only published teams and player profiles through `/api/roster`, including team badges, optional jersey pictures, player photos, positions, prices, and bios. The roster is fetched fresh on page load and refreshes once per minute while the preview remains open. Admin changes therefore appear automatically after the next refresh. Share the page URL with alumni; no account is needed to view it.

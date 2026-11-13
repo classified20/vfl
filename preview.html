@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#581b34" />
+    <meta name="description" content="Preview Viva Super League teams and available players." />
+    <meta property="og:title" content="Viva Fantasy League — Teams &amp; Players" />
+    <meta property="og:description" content="See the current Viva Super League teams, players, badges and player photos." />
+    <meta property="og:type" content="website" />
+    <title>Teams &amp; Players · Viva Fantasy League</title>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/preview.js" defer></script>
+  </head>
+  <body>
+    <main class="public-preview">
+      <header class="public-preview-header">
+        <div class="public-preview-brand"><img src="/logo.svg" alt="" /><span><b>VIVA</b><small>SUPER LEAGUE</small></span></div>
+        <span class="public-preview-label"><i></i> PUBLIC ROSTER PREVIEW</span>
+      </header>
+      <section class="public-preview-intro">
+        <p class="eyebrow">MEET THE CLUBS</p>
+        <h1>Teams &amp; <em>players.</em></h1>
+        <p>Browse the teams and players available in Viva Fantasy League.</p>
+      </section>
+      <section class="public-preview-share" aria-label="Share this page">
+        <div><b>Share this roster</b><small>Anyone with the link can view this page.</small></div>
+        <div class="public-preview-share-controls"><input id="share-url" readonly aria-label="Preview page link" /><button id="share-copy" type="button">Copy link <span>↗</span></button></div>
+      </section>
+      <p id="roster-status" class="public-preview-status" role="status">Loading the current roster…</p>
+      <section id="team-grid" class="public-preview-grid" aria-label="League teams"></section>
+      <footer class="public-preview-footer">Team names, badges and player details are maintained by the league administrator.</footer>
+    </main>
+  </body>
+</html>
