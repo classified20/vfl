@@ -12,6 +12,14 @@ function playerPhoto(player) {
   return `<span class="public-player-photo public-player-fallback">${escapeHtml(initials(player.name))}</span>`;
 }
 
+function coachCard(team) {
+  if (!team.coach_name) return '';
+  const image = team.coach_photo_url
+    ? `<img src="${escapeHtml(team.coach_photo_url)}" alt="${escapeHtml(team.coach_name)}" loading="lazy"/>`
+    : `<span class="public-coach-fallback">${escapeHtml(initials(team.coach_name))}</span>`;
+  return `<div class="public-preview-coach">${image}<span><small>TEAM COACH</small><b>${escapeHtml(team.coach_name)}</b></span></div>`;
+}
+
 function renderTeams(teams, players) {
   const grid = document.querySelector('#team-grid');
   if (!teams.length) {
@@ -20,7 +28,7 @@ function renderTeams(teams, players) {
   }
   grid.innerHTML = teams.map(team => {
     const roster = players.filter(player => player.team_id === team.id);
-    return `<article class="preview-team-card"><header class="preview-team-header">${teamBadge(team)}<div><h2>${escapeHtml(team.name)}</h2><small>${roster.length} ${roster.length === 1 ? 'player' : 'players'} available</small></div></header>${team.jersey_url ? `<figure class="public-preview-kit"><img src="${escapeHtml(team.jersey_url)}" alt="${escapeHtml(team.name)} team jersey" loading="lazy"/><figcaption>Team jersey</figcaption></figure>` : ''}<div class="preview-player-list">${roster.map(player => `<div class="preview-player">${playerPhoto(player)}<span class="preview-player-name"><b>${escapeHtml(player.name)}</b><small>${escapeHtml(player.position)}${player.bio ? ` · ${escapeHtml(player.bio)}` : ''}</small></span><strong>£${Number(player.price || 0).toFixed(1)}m</strong></div>`).join('') || '<p class="preview-no-players">Player details will be added soon.</p>'}</div></article>`;
+    return `<article class="preview-team-card"><header class="preview-team-header">${teamBadge(team)}<div><h2>${escapeHtml(team.name)}</h2><small>${roster.length} ${roster.length === 1 ? 'player' : 'players'} available</small></div></header>${coachCard(team)}${team.jersey_url ? `<figure class="public-preview-kit"><img src="${escapeHtml(team.jersey_url)}" alt="${escapeHtml(team.name)} team jersey" loading="lazy"/><figcaption>Team jersey</figcaption></figure>` : ''}<div class="preview-player-list">${roster.map(player => `<div class="preview-player">${playerPhoto(player)}<span class="preview-player-name"><b>${escapeHtml(player.name)}</b><small>${escapeHtml(player.position)}${player.bio ? ` · ${escapeHtml(player.bio)}` : ''}</small></span><strong>£${Number(player.price || 0).toFixed(1)}m</strong></div>`).join('') || '<p class="preview-no-players">Player details will be added soon.</p>'}</div></article>`;
   }).join('');
 }
 

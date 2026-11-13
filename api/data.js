@@ -13,11 +13,10 @@ export default async function handler(req, res) {
     ]);
     const config = getConfig();
     const mediaUrl = path => path ? `${config.url}/storage/v1/object/public/league-media/${path.split('/').map(encodeURIComponent).join('/')}` : null;
-    const withMediaTeams = teams.map(team => ({ ...team, logo_url: team.logo_path ? `${config.url}/storage/v1/object/public/team-logos/${team.logo_path.split('/').map(encodeURIComponent).join('/')}` : null, jersey_url: mediaUrl(team.jersey_path) }));
+    const withMediaTeams = teams.map(team => ({ ...team, logo_url: team.logo_path ? `${config.url}/storage/v1/object/public/team-logos/${team.logo_path.split('/').map(encodeURIComponent).join('/')}` : null, jersey_url: mediaUrl(team.jersey_path), coach_photo_url: mediaUrl(team.coach_photo_path) }));
     const withMediaPlayers = players.map(player => ({ ...player, photo_url: mediaUrl(player.photo_path) }));
     return respond(res, 200, { configured: true, teams: withMediaTeams, players: withMediaPlayers, fixtures, news, player_stats: playerStats });
   } catch (error) {
     return respond(res, 503, { configured: true, error: error.message });
   }
 }
-

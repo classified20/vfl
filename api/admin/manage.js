@@ -47,11 +47,9 @@ export default async function handler(req, res) {
       const team = body.team || {};
       const id = cleanId(team.id || team.name);
       if (!id || !team.name || !team.short_name) return respond(res, 400, { error: 'Team name and short name are required.' });
-      let logo_path = team.logo_path || null;
-      if (!body.image?.data && !logo_path) {
-        const existing = await sb(`/rest/v1/teams?id=eq.${encodeURIComponent(id)}&select=logo_path&limit=1`);
-        logo_path = existing?.[0]?.logo_path || null;
-      }
+      const existing = await sb(`/rest/v1/teams?id=eq.${encodeURIComponent(id)}&select=logo_path,coach_photo_path&limit=1`);
+      let logo_path = team.logo_path || existing?.[0]?.logo_path || null;
+      let coach_photo_path = team.coach_photo_path || existing?.[0]?.coach_photo_path || null;
       if (body.image?.data) {
         const mime = body.image.type;
         if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime)) return respond(res, 400, { error: 'Use a PNG, JPG or WebP image.' });
@@ -61,7 +59,8 @@ export default async function handler(req, res) {
         logo_path = `teams/${id}.${ext}`;
         await sb(`/storage/v1/object/team-logos/${logo_path}`, { method: 'POST', body: bytes, headers: { 'Content-Type': mime, 'x-upsert': 'true' } });
       }
-      const saved = await sb('/rest/v1/teams?on_conflict=id', { method: 'POST', body: [{ id, name: team.name.trim(), short_name: team.short_name.trim().toUpperCase(), primary_color: team.primary_color || '#581b34', secondary_color: team.secondary_color || '#efd493', logo_path }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      if (body.coach_image?.data) coach_photo_path = await saveMedia(body.coach_image, 'coaches', id) || coach_photo_path;
+      const saved = await sb('/rest/v1/teams?on_conflict=id', { method: 'POST', body: [{ id, name: team.name.trim(), short_name: team.short_name.trim().toUpperCase(), primary_color: team.primary_color || '#581b34', secondary_color: team.secondary_color || '#efd493', logo_path, coach_name: String(team.coach_name || '').trim().slice(0, 80), coach_photo_path }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
       return respond(res, 200, { ok: true, record: saved?.[0] });
     }
     if (action === 'upsertPlayer') {

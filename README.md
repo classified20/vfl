@@ -104,3 +104,7 @@ If a service-role key was ever committed or shared publicly, rotate it in Supaba
 ## Public teams and players preview
 
 The home page links to `/preview.html`, a standalone read-only page with no navigation into the fantasy app, account pages, or admin dashboard. It loads only published teams and player profiles through `/api/roster`, including team badges, optional jersey pictures, player photos, positions, prices, and bios. The roster is fetched fresh on page load and refreshes once per minute while the preview remains open. Admin changes therefore appear automatically after the next refresh. Share the page URL with alumni; no account is needed to view it.
+
+## Team coaches
+
+The Admin desk's **Teams & badges** form stores one coach name and optional photo per team. Coaches appear in the home page's **Meet the coaches** section and beside their team in the public roster preview. To add these fields to an existing Supabase project, run the contents of [`database/coach_fields.sql`](database/coach_fields.sql) in Supabase SQL Editor. The migration only adds two nullable/defaulted columns and keeps existing team data. The updated `database/schema.sql` includes these fields for new installs. Use the existing News panel to publish a manually selected Coach of the Week story; automatic award selection is not connected.
