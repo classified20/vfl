@@ -12,6 +12,6 @@ Updated 2026-12-06. Scope is the four confirmed changes from the Dynamic Gamewee
 ## Checks and rollout
 
 - Deployment audit: latest existing Vercel production deployment is READY; build logs show a successful build. No ERROR deployments were returned. The Node 26.x project setting versus package Node 22.x engine pin is a warning, not a failed deployment cause.
-- Code checks: browser app and server endpoint JavaScript syntax parsed successfully; Vercel preview build completed with state READY. Preview HTML, manifest and service worker each returned HTTP 200.
+- Code checks: browser app and server endpoint JavaScript syntax parsed successfully; smoke checks confirmed earliest kickoff selection, postponed fixture exclusion, empty-week rejection, and Kampala time conversion. Vercel preview build completed with state READY. Preview HTML, manifest and service worker each returned HTTP 200.
 - Production database: apply database/vfl_upgrade.sql first. It adds the optional shirt number and allows postponed fixture status without deleting or rewriting existing data.
 - Deployment: preview is live and verified. Production rollout is blocked until the database upgrade is applied; the existing Vercel production deployment remains untouched.
