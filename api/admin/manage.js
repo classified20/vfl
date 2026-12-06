@@ -66,9 +66,11 @@ export default async function handler(req, res) {
     if (action === 'upsertPlayer') {
       const player = body.player || {}, id = cleanId(player.id || player.name);
       if (!id || !player.name || !player.team_id || !player.position) return respond(res, 400, { error: 'Player name, team and position are required.' });
+      const shirt_number = player.shirt_number === '' || player.shirt_number == null ? null : Number(player.shirt_number);
+      if (shirt_number !== null && (!Number.isInteger(shirt_number) || shirt_number < 0 || shirt_number > 99)) return respond(res, 400, { error: 'Shirt number must be a whole number from 0 to 99.' });
       const existing = await sb(`/rest/v1/players?id=eq.${encodeURIComponent(id)}&select=photo_path&limit=1`);
       const photo_path = await saveMedia(body.image, 'players', id) || existing?.[0]?.photo_path || null;
-      const saved = await sb('/rest/v1/players?on_conflict=id', { method: 'POST', body: [{ id, name: player.name.trim(), team_id: player.team_id, position: player.position, price: Number(player.price) || 0, bio: String(player.bio || '').trim(), photo_path }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
+      const saved = await sb('/rest/v1/players?on_conflict=id', { method: 'POST', body: [{ id, name: player.name.trim(), team_id: player.team_id, position: player.position, shirt_number, price: Number(player.price) || 0, bio: String(player.bio || '').trim(), photo_path }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
       return respond(res, 200, { ok: true, record: saved?.[0] });
     }
     if (action === 'upsertJersey') {
@@ -81,6 +83,7 @@ export default async function handler(req, res) {
     if (action === 'upsertFixture') {
       const fixture = body.fixture || {}, id = cleanId(fixture.id || `${fixture.home_team_id}-${fixture.away_team_id}-${fixture.kickoff_at}`);
       if (!id || !fixture.home_team_id || !fixture.away_team_id || !fixture.kickoff_at) return respond(res, 400, { error: 'Choose both teams and a kickoff time.' });
+      if (!['upcoming','live','finished','postponed'].includes(fixture.status || 'upcoming')) return respond(res, 400, { error: 'Choose a valid fixture status.' });
       const saved = await sb('/rest/v1/fixtures?on_conflict=id', { method: 'POST', body: [{ id, home_team_id: fixture.home_team_id, away_team_id: fixture.away_team_id, kickoff_at: fixture.kickoff_at, gameweek: Math.max(1, Number(fixture.gameweek) || 1), status: fixture.status || 'upcoming', home_score: fixture.home_score === '' ? null : Number(fixture.home_score), away_score: fixture.away_score === '' ? null : Number(fixture.away_score) }], headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
       return respond(res, 200, { ok: true, record: saved?.[0] });
     }

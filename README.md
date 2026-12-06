@@ -1,10 +1,10 @@
 # Viva Fantasy League
 
-A responsive Vercel app for Viva Super League fantasy football. It has an overview, match centre, formation-based fantasy squad builder, leaderboard, preferences and an admin area. Team, player, fixture, news and badge edits are shared through a Supabase database when configured; demo content remains visible when the backend is not configured. The interface is independently implemented and uses an original torch inspired mark; it does not copy Fantasy Premier League source code or official Viva College artwork.
+A responsive Vercel app for Viva Super League fantasy football. It has an overview, match centre, formation-based fantasy squad builder, leaderboard, preferences and an admin area. Team, player, fixture, news and badge edits are shared through Supabase. Without backend configuration, the interface displays an empty setup state and does not invent league records. The interface is independently implemented and uses an original torch inspired mark; it does not copy Fantasy Premier League source code or official Viva College artwork.
 
 ## Run locally
 
-Open `index.html` in a browser to view the demo. Admin sign-in and shared edits require the Vercel API and Supabase setup below; they will not work from a `file://` preview.
+Serve the project through Vercel or a local static server so its API routes and service worker can run. Admin sign-in and shared edits require the Vercel API and Supabase setup below; they will not work from a `file://` preview.
 
 ## Deploy to Vercel
 
@@ -21,7 +21,7 @@ You can also deploy from the Vercel CLI by running `vercel` from this folder. Th
 Managers can create accounts and sign in from the **Log in** button. A successful sign-in checks the server-side administrator allowlist; approved admins are routed to the private admin desk. The admin dashboard has no public navigation link and its API checks the allowlist on every write. Admins and regular members use the same sign-in page; an allowlisted admin is sent to the admin desk automatically. Keep the Vercel URL on HTTPS.
 
 1. Create a Supabase project. In Project Settings → API, copy the **Project URL**, **anon/public key**, and **service_role/secret key**.
-2. In Supabase SQL Editor, run [`database/schema.sql`](database/schema.sql). This creates the admin allowlist, teams, players, fixtures and news tables, plus public image buckets for team badges, player photos and team jerseys. It also adds the player bio/photo and team jersey fields. If the project already has the older schema, run the updated file again; the added columns use `IF NOT EXISTS` and keep existing records.
+2. In Supabase SQL Editor, run [`database/schema.sql`](database/schema.sql). This creates the admin allowlist, teams, players, fixtures and news tables, plus public image buckets for team badges, player photos and team jerseys. It also adds player bio, photo, shirt number, team jersey fields, and a postponed fixture status. If the project already has the older schema, run the updated file again; changes are additive and preserve existing rows. For an existing production database, run [`database/vfl_upgrade.sql`](database/vfl_upgrade.sql) before deploying the new admin shirt-number and postponed-fixture controls.
 3. In Supabase Authentication → Users, create your admin user with the email and password you want to use on the login screen. Complete any email confirmation required by your Auth settings.
 4. In SQL Editor, authorize that user. Replace the email with the exact admin email:
 
@@ -41,7 +41,7 @@ Managers can create accounts and sign in from the **Log in** button. A successfu
 
 Admin edits go through Vercel API endpoints and save in Supabase. Team badges, player photos and team jersey pictures accept PNG, JPG or WebP images up to 3 MB. Add teams first, then add players and fixtures that reference those teams. Player bios and photos appear in the fantasy player picker; uploaded team jerseys appear on their players in the Fantasy XI. Deleting a team already used by players or fixtures is prevented by database constraints. Sign-in sessions are held in a secure browser cookie and survive a page reload. To add or remove administrators, create/delete Auth users and update `public.admin_users` accordingly.
 
-If the environment variables or schema are missing, the dashboard will show a setup message and demo data remains in use. Never expose the service role key or authorize an admin account you do not control.
+If the environment variables or schema are missing, the dashboard will show a setup message and league lists remain empty until configured. Never expose the service role key or authorize an admin account you do not control.
 
 ## Prototype behavior
 
@@ -49,7 +49,7 @@ If the environment variables or schema are missing, the dashboard will show a se
 - Match filters show fictional live and upcoming fixture states.
 - The fantasy pitch has selectable 3-4-3, 4-3-3, 4-4-2, 3-5-2 and 4-5-1 formations. Tap an empty position to open a position-filtered player picker; selecting a player fills the slot and adds them to your squad. Captain selection, positional limits, a maximum of three players from one team, a 15-player squad (2 GK, 5 DEF, 5 MID, 3 FWD) with four substitutes, bench management and browser persistence are included.
 - Member sign-up and login use Supabase Auth. Approved admin accounts are routed to the protected admin desk. The favourite-team selection, manager name, alert preference, theme and fantasy squad persist in browser local storage; member squad syncing across devices is not connected yet.
-- Without Supabase configured, fixture, score, player, manager, price and leaderboard content is fictional. It is visibly marked in the app. Match scores and the leaderboard use demo content until official fixtures and manager data are entered. Admins can enter per-player match stats; the app calculates points and top-three BPS bonuses. Manager accounts still store fantasy squads and preferences in that browser only.
+- Without Supabase configured, fixture, score, player, manager, price and leaderboard content is fictional. It is visibly marked in the app. Match scores and the leaderboard show only records stored in the connected league database. Admins can enter per-player match stats; the app calculates points and top-three BPS bonuses. Manager accounts still store fantasy squads and preferences in that browser only.
 
 ## Research and handoff before a public season launch
 
@@ -110,3 +110,16 @@ The home page links to `/preview.html`, a standalone read-only page with no navi
 ## Team coaches
 
 The Admin desk's **Teams & badges** form stores one coach name and optional photo per team. Coaches appear in the home page's **Meet the coaches** section and beside their team in the public roster preview. To add these fields to an existing Supabase project, run the contents of [`database/coach_fields.sql`](database/coach_fields.sql) in Supabase SQL Editor. The migration only adds two nullable/defaulted columns and keeps existing team data. The updated `database/schema.sql` includes these fields for new installs. Use the existing News panel to publish a manually selected Coach of the Week story; automatic award selection is not connected.
+
+
+## Gameweek deadlines
+
+The deadline is the earliest valid kickoff among a Gameweek's fixtures, calculated in UTC from the stored timestamps. Postponed fixtures do not set a deadline; rescheduling is reflected as soon as an administrator changes the fixture kickoff/status. A Gameweek with no scheduled fixtures has no deadline and rejects squad submissions. The overview displays the same server-derived timestamp used by the squad API to lock submissions. Admin datetime inputs are interpreted in East Africa Time (Africa/Kampala).
+
+## Installable app
+
+Viva Fantasy League includes a standalone PWA manifest and an install button in Settings. Use your browser's install option; on iPhone or iPad choose Share, then Add to Home Screen. Previously loaded app shell pages can open offline. Fixture, squad, account, and other API data are never cached, so league updates and sign-in need a network connection.
+
+## Runtime version
+
+package.json pins Node.js 22.x. Set the Vercel project runtime to 22.x as well to avoid a setting mismatch warning.
