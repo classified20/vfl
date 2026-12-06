@@ -122,4 +122,4 @@ Viva Fantasy League includes a standalone PWA manifest and an install button in 
 
 ## Runtime version
 
-package.json pins Node.js 22.x. Set the Vercel project runtime to 22.x as well to avoid a setting mismatch warning.
+package.json and the Vercel project runtime are aligned on Node.js 22.x.
