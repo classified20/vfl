@@ -1,4 +1,5 @@
 import { requireUser, sb, respond, readJson, requireSameOrigin } from '../../lib/supabase.js';
+import { getGameweekDeadline } from '../../lib/gameweek-deadline.js';
 
 const limits = { GK: 2, DEF: 5, MID: 5, FWD: 3 };
 const formations = { '3-4-3': { GK: 1, DEF: 3, MID: 4, FWD: 3 }, '4-3-3': { GK: 1, DEF: 4, MID: 3, FWD: 3 }, '4-4-2': { GK: 1, DEF: 4, MID: 4, FWD: 2 }, '3-5-2': { GK: 1, DEF: 3, MID: 5, FWD: 2 }, '4-5-1': { GK: 1, DEF: 4, MID: 5, FWD: 1 } };
@@ -47,7 +48,10 @@ export default async function handler(req, res) {
       const position = slot.split('-')[0], player = players.find(row => row.id === id);
       if (player.position !== position) return respond(res, 400, { error: 'A starting player is in the wrong position.' });
     }
-    const fixtures = await sb(`/rest/v1/fixtures?gameweek=eq.${gameweek}&select=id,status`);
+    const fixtures = await sb(`/rest/v1/fixtures?gameweek=eq.${gameweek}&select=id,status,kickoff_at,gameweek`);
+    const deadline = getGameweekDeadline(fixtures, gameweek);
+    if (!deadline) return respond(res, 409, { error: 'This Gameweek has no scheduled fixture yet, so squads cannot be submitted.' });
+    if (Date.now() >= Date.parse(deadline)) return respond(res, 409, { error: `Gameweek ${gameweek} is locked. Its deadline was ${deadline}.` });
     const liveWeeks = await sb('/rest/v1/fixtures?status=eq.live&select=gameweek');
     const finishedWeeks = await sb('/rest/v1/fixtures?status=eq.finished&select=gameweek');
     const upcomingWeeks = await sb('/rest/v1/fixtures?status=eq.upcoming&select=gameweek');

@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   try {
     const [teams, players] = await Promise.all([
       sb('/rest/v1/teams?select=id,name,short_name,primary_color,secondary_color,logo_path,jersey_path,coach_name,coach_photo_path&order=name.asc'),
-      sb('/rest/v1/players?select=id,name,position,price,bio,photo_path,team_id&order=name.asc'),
+      sb('/rest/v1/players?select=id,name,position,price,bio,photo_path,team_id,shirt_number&order=name.asc'),
     ]);
     const mediaUrl = path => path ? `${config.url}/storage/v1/object/public/league-media/${path.split('/').map(encodeURIComponent).join('/')}` : null;
     const responseTeams = teams.map(team => ({
@@ -26,6 +26,7 @@ export default async function handler(req, res) {
       name: player.name,
       position: player.position,
       price: player.price,
+      shirt_number: player.shirt_number,
       bio: player.bio,
       team_id: player.team_id,
       photo_url: mediaUrl(player.photo_path),

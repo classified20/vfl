@@ -30,6 +30,7 @@ create table if not exists public.players (
 
 alter table public.players add column if not exists bio text not null default '';
 alter table public.players add column if not exists photo_path text;
+alter table public.players add column if not exists shirt_number smallint check (shirt_number between 0 and 99);
 
 create table if not exists public.fixtures (
   id text primary key,
@@ -45,6 +46,8 @@ create table if not exists public.fixtures (
 );
 
 alter table public.fixtures add column if not exists gameweek smallint not null default 1;
+alter table public.fixtures drop constraint if exists fixtures_status_check;
+alter table public.fixtures add constraint fixtures_status_check check (status in ('upcoming','live','finished','postponed'));
 
 create table if not exists public.player_match_stats (
   fixture_id text not null references public.fixtures(id) on update cascade on delete cascade,
