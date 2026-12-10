@@ -9,6 +9,22 @@ import signupHandler from './api/auth/signup.js';
 import sessionHandler from './api/auth/session.js';
 import squadHandler from './api/fantasy/squad.js';
 
+
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; upgrade-insecure-requests",
+  'Strict-Transport-Security': 'max-age=31536000',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+function applySecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 const routes = new Map([
   ['/api/data', dataHandler],
   ['/api/leaderboard', leaderboardHandler],
@@ -23,6 +39,7 @@ const routes = new Map([
 
 function makeNodeRequest(request) {
   const headers = Object.fromEntries(request.headers.entries());
+  headers.host = headers.host || new URL(request.url).host;
   const req = {
     method: request.method,
     url: request.url,
@@ -66,20 +83,20 @@ export default {
           status: 404, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
         });
       }
-      return env.ASSETS.fetch(request);
+      return applySecurityHeaders(await env.ASSETS.fetch(request));
     }
 
     const req = makeNodeRequest(request);
     const res = makeNodeResponse();
     try {
       await withWorkerEnv(env, () => handler(req, res));
-      return res.toResponse();
+      return applySecurityHeaders(res.toResponse());
     } catch (error) {
       const status = Number(error.status) || 500;
       if (error.clearCookie) {
         res.setHeader('Set-Cookie', '__Host-vfl_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
       }
-      return new Response(JSON.stringify({ error: error.message || 'Request failed.' }), {
+      return applySecurityHeaders(new Response(JSON.stringify({ error: error.message || 'Request failed.' }), {
         status,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
@@ -88,7 +105,7 @@ export default {
           'Referrer-Policy': 'strict-origin-when-cross-origin',
           ...(res.getHeader('Set-Cookie') ? { 'Set-Cookie': res.getHeader('Set-Cookie') } : {}),
         },
-      });
+      }));
     }
   },
 };
