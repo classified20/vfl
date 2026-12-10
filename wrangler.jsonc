@@ -3,6 +3,7 @@
   "name": "vfl-app",
   "main": "./worker.js",
   "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_als"],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
