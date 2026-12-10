@@ -1,92 +1,94 @@
-import { 
-  requireUser, 
-  requireAdmin, 
-  createSessionResponse, 
-  createClearSessionResponse, 
-  readJson,
-  sb 
-} from "./lib/supabase.js";
+import { withWorkerEnv } from './lib/vercel-handler-compat.js';
+import dataHandler from './api/data.js';
+import leaderboardHandler from './api/leaderboard.js';
+import leaguesHandler from './api/leagues.js';
+import rosterHandler from './api/roster.js';
+import adminHandler from './api/admin/manage.js';
+import loginHandler from './api/auth/login.js';
+import signupHandler from './api/auth/signup.js';
+import sessionHandler from './api/auth/session.js';
+import squadHandler from './api/fantasy/squad.js';
+
+const routes = new Map([
+  ['/api/data', dataHandler],
+  ['/api/leaderboard', leaderboardHandler],
+  ['/api/leagues', leaguesHandler],
+  ['/api/roster', rosterHandler],
+  ['/api/admin/manage', adminHandler],
+  ['/api/auth/login', loginHandler],
+  ['/api/auth/signup', signupHandler],
+  ['/api/auth/session', sessionHandler],
+  ['/api/fantasy/squad', squadHandler],
+]);
+
+function makeNodeRequest(request) {
+  const headers = Object.fromEntries(request.headers.entries());
+  const req = {
+    method: request.method,
+    url: request.url,
+    headers,
+    async *[Symbol.asyncIterator]() {
+      if (!request.body) return;
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      yield new TextDecoder().decode(bytes);
+    },
+  };
+  return req;
+}
+
+function makeNodeResponse() {
+  const headers = new Headers();
+  let statusCode = 200;
+  let body = null;
+  let ended = false;
+  return {
+    get statusCode() { return statusCode; },
+    set statusCode(value) { statusCode = Number(value) || 200; },
+    setHeader(name, value) { headers.set(name, Array.isArray(value) ? value.join(', ') : String(value)); },
+    getHeader(name) { return headers.get(name); },
+    end(value = '') { body = value; ended = true; },
+    toResponse() {
+      if (!ended) return new Response(JSON.stringify({ error: 'API handler did not return a response.' }), {
+        status: 500, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+      return new Response(body, { status: statusCode, headers });
+    },
+  };
+}
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    const path = url.pathname;
-
-    if (path.startsWith("/api/")) {
-      try {
-        
-        // --- SIGN IN ROUTE ---
-        if (path === "/api/signin" && request.method === "POST") {
-          const body = await readJson(request);
-          const { email, password } = body;
-
-          // Call Supabase Auth directly
-          const response = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-            method: 'POST',
-            headers: {
-              apikey: env.SUPABASE_ANON_KEY,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ email, password })
-          });
-
-          const data = await response.json();
-          
-          if (!response.ok) {
-            return new Response(JSON.stringify({ error: data.error_description || data.msg || "Invalid credentials" }), { 
-              status: 401,
-              headers: { "Content-Type": "application/json" }
-            });
-          }
-
-          // data contains access_token, refresh_token, expires_at, user
-          return createSessionResponse(data, { user: data.user });
-        }
-
-        // --- SIGN OUT ROUTE ---
-        if (path === "/api/signout" && request.method === "POST") {
-          return createClearSessionResponse({ message: "Signed out" });
-        }
-
-        // --- PROTECTED ROUTE EXAMPLE (Requires Login) ---
-        if (path === "/api/profile") {
-          const user = await requireUser(request, env);
-          return new Response(JSON.stringify({ user }), {
-            headers: { "Content-Type": "application/json" }
-          });
-        }
-
-        // --- ADMIN ROUTE EXAMPLE ---
-        if (path === "/api/admin/users") {
-          await requireAdmin(request, env);
-          // Fetch your admin data here using sb()
-          const users = await sb("/rest/v1/users?select=*", {}, env);
-          return new Response(JSON.stringify(users), {
-            headers: { "Content-Type": "application/json" }
-          });
-        }
-
-        return new Response(JSON.stringify({ error: "API Route not found" }), { 
-          status: 404,
-          headers: { "Content-Type": "application/json" } 
+    const handler = routes.get(url.pathname);
+    if (!handler) {
+      if (url.pathname.startsWith('/api/')) {
+        return new Response(JSON.stringify({ error: 'API route not found.' }), {
+          status: 404, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
         });
-
-      } catch (error) {
-        // Handle the custom errors thrown by supabase.js
-        const status = error.status || 500;
-        const headers = { "Content-Type": "application/json" };
-        
-        let response = new Response(JSON.stringify({ error: error.message }), { status, headers });
-
-        // If the session expired, clear the cookie
-        if (error.clearCookie) {
-          response = createClearSessionResponse({ error: error.message }, status);
-        }
-        
-        return response;
       }
+      return env.ASSETS.fetch(request);
     }
 
-    return env.ASSETS.fetch(request);
+    const req = makeNodeRequest(request);
+    const res = makeNodeResponse();
+    try {
+      await withWorkerEnv(env, () => handler(req, res));
+      return res.toResponse();
+    } catch (error) {
+      const status = Number(error.status) || 500;
+      if (error.clearCookie) {
+        res.setHeader('Set-Cookie', '__Host-vfl_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+      }
+      return new Response(JSON.stringify({ error: error.message || 'Request failed.' }), {
+        status,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+          ...(res.getHeader('Set-Cookie') ? { 'Set-Cookie': res.getHeader('Set-Cookie') } : {}),
+        },
+      });
+    }
   },
 };

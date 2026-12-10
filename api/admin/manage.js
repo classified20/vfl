@@ -1,4 +1,4 @@
-import { getConfig, requireAdmin, sb, respond, readJson, requireSameOrigin } from '../../lib/supabase.js';
+import { getConfig, requireAdmin, sb, respond, readJson, requireSameOrigin } from '../../lib/vercel-handler-compat.js';
 import { scoreFixture } from '../../lib/scoring.js';
 
 const tables = { team: 'teams', player: 'players', fixture: 'fixtures', news: 'news' };

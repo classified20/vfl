@@ -1,4 +1,4 @@
-import { getConfig, sb, respond } from '../lib/supabase.js';
+import { getConfig, sb, respond } from '../lib/vercel-handler-compat.js';
 import { getGameweekDeadlines } from '../lib/gameweek-deadline.js';
 
 export default async function handler(req, res) {

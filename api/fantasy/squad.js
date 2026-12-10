@@ -1,4 +1,4 @@
-import { requireUser, sb, respond, readJson, requireSameOrigin } from '../../lib/supabase.js';
+import { requireUser, sb, respond, readJson, requireSameOrigin } from '../../lib/vercel-handler-compat.js';
 import { getGameweekDeadline } from '../../lib/gameweek-deadline.js';
 
 const limits = { GK: 2, DEF: 5, MID: 5, FWD: 3 };

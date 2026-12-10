@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { requireUser, sb, respond, readJson, requireSameOrigin } from '../lib/supabase.js';
+import { requireUser, sb, respond, readJson, requireSameOrigin } from '../lib/vercel-handler-compat.js';
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function makeCode() {

@@ -1,4 +1,4 @@
-import { sb, respond } from '../lib/supabase.js';
+import { sb, respond } from '../lib/vercel-handler-compat.js';
 import { generateTeamOfWeek, getCurrentGameweek, standingsFor } from '../lib/fantasy-leaderboard.js';
 
 export default async function handler(req, res) {
