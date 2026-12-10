@@ -2,6 +2,10 @@
   "name": "viva-fantasy-league",
   "private": true,
   "type": "module",
-  "engines": { "node": "22.x" }
+  "engines": {
+    "node": "22.x"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
 }
-
