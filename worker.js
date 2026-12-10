@@ -79,9 +79,9 @@ export default {
     const handler = routes.get(url.pathname);
     if (!handler) {
       if (url.pathname.startsWith('/api/')) {
-        return new Response(JSON.stringify({ error: 'API route not found.' }), {
+        return applySecurityHeaders(new Response(JSON.stringify({ error: 'API route not found.' }), {
           status: 404, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-        });
+        }));
       }
       return applySecurityHeaders(await env.ASSETS.fetch(request));
     }
